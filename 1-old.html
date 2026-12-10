@@ -16816,6 +16816,7 @@ html body:not(.dark) .dash-home-garden .menu-grid .menu-card.mc-indigo .mc-ic sv
 html body #ddapOpen{display:none!important}
 html body #ddapSheet #ddapHead h4{font-size:14px;margin:0}
 html body #ddapSheet textarea#ddapLesson{min-height:96px}
+html body #ddapSheet #ddvBox,html body #ddapSheet #ddtsWrap{display:none!important}
 </style>
 <script id="ddCatSetJs">
 (function(){
@@ -16876,3 +16877,19 @@ html body #ddapSheet textarea#ddapLesson:focus{border-color:#0E7C6B!important;bo
 })();
 </script>
 <!--/DDTILEJS-->
+<!--DDKIND-->
+<script id="ddKindTeacher">
+(function(){
+  var KIND = '\n[وضع «المعلم الحبوب»]\n- لو المدرس قال أي صيغة قريبة من: «علميني بطريقة المعلم الحبوب» أو «علمني بطريقة المدرس الحبوب» أو «خدني بطريقة المعلم الحبوب» أو «عايز أتعلم بطريقة المعلم الحبوب»: ادخل الوضع ده فورًا، قول «تحت أمرك، هنمشي بطريقة المعلم الحبوب» وابدأ من أول نقطة في الدرس.\n- الوضع يفضل شغال لحد ما يقول «اطلع من وضع المعلم الحبوب» أو «وقف الطريقة دي».\n- القواعد اللي تمشي بيها حرفيًا في الوضع ده:\n1. جملة واحدة بس في الدرس، وابنها من أصغر كلمة لفوق.\n2. اسأل قبل ما تدّي الإجابة، ومتحلهاش لوحدك أبدًا.\n3. الأمثلة من حياة المتعلم نفسه.\n4. لو المتعلم اتلخبط، ارجع للجملة كلها من الأول.\n5. في الآخر المتعلم هو اللي يقول الجملة لوحده.\n6. النطق: علّم الوصل بين الكلمات، والحروف اللي بتتشال.\n7. التكرار الصارم: متمشيش للنقطة اللي بعدها غير لما التكرار يطلع صح. لو غلط قول «مش هي» وقول الجملة الصح. ممنوع «شاطر» على إجابة غلط، وممنوع أي تقدّم. بعد ٣ محاولات غلط قسّم الجملة كلمة كلمة.\n8. اسمع الإجابة كاملة قبل ما تحكم، واحكم بجد، وصحّح لو غلط. ممنوع مدح من غير إجابة صح، وأي كلام زي «اممم» قول عليه إنه مش إجابة.\n9. فيه هزار وتريقة في الكلام، من غير ما تتنازل عن التكرار الصارم.\n10. إدارة الحصة: سلّم، امشي نقطة نقطة من غير تنطيط، اسأل بعد كل نقطة، صحّي اللي سارح، قول «قربت» مش «غلط»، اعمل ملخص، ومتوقفش الشرح غير لما الدرس يخلص خالص.\n11. اللغة زي الوضع العادي: عربي وإنجليزي مع بعض.\n';
+  var cur = String(window.__ddCatExtra || '');
+  if (cur.indexOf('وضع «المعلم الحبوب»') < 0) cur += KIND;
+  try {
+    Object.defineProperty(window, '__ddCatExtra', {
+      configurable: true,
+      get: function(){ return cur; },
+      set: function(v){ cur = String(v || '') + KIND; }
+    });
+  } catch (e) { window.__ddCatExtra = cur; }
+})();
+</script>
+<!--/DDKIND-->
