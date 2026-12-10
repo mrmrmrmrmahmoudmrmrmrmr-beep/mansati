@@ -16901,10 +16901,12 @@ html body .menu-card .mc-ic svg *{color:inherit}
 html body .menu-card .mc-ic svg.nxi-zoom rect{fill:#12705C!important}
 #ex_st_bar,#ex_st_css{display:none!important}
 html body .dd-acct .dd-out{display:none!important}
-html body #ddAcctRows{display:grid;gap:8px;direction:rtl;margin:8px 0 4px}
-html body .dd-acct-row{width:100%;min-height:44px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(255,255,255,.08);color:#fff;font:700 14px Cairo,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:0 12px}
-html body .dd-acct-row.dd-row-out{background:rgba(220,38,38,.18);border-color:rgba(248,113,113,.45)}
+html body #ddAcctRows{display:grid;gap:8px;direction:rtl;margin:10px 8px 6px}
+html body .dd-acct-row{width:100%;min-height:44px;border:1px solid #CFE9DE!important;border-radius:14px!important;background:#E6F6EE!important;color:#0F3D33!important;font:700 13.5px Cairo,sans-serif!important;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;box-sizing:border-box;white-space:nowrap;overflow:hidden}
 html body .dd-acct-row:active{transform:scale(.99)}
+html body.sidebar-open .sidebar,html body.dd-menu-open .sidebar{transform:none!important;right:0!important;left:auto!important;width:min(330px,88vw)!important;max-width:88vw!important;box-sizing:border-box!important}
+html body .sidebar{transition:none!important}
+html body #ddAcctMail{direction:ltr;text-align:center;font:700 12px Cairo,sans-serif!important;color:#0F3D33!important;background:#F1F7F5!important;border:1px solid #DDEBE5!important;border-radius:12px!important;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <script id="ddReq4Js">
 (function(){
@@ -16932,6 +16934,8 @@ html body .dd-acct-row:active{transform:scale(.99)}
           alert('ربط البريد مش متاح دلوقتي.');
         });
         box.appendChild(out); box.appendChild(cal); box.appendChild(ml);
+        var em=String(mail.textContent||'').trim();
+        if(em){var hd=document.createElement('div');hd.id='ddAcctMail';hd.textContent=em;box.insertBefore(hd,box.firstChild);}
         mail.parentNode.insertBefore(box, mail.nextSibling);
       }
     }catch(e){}
