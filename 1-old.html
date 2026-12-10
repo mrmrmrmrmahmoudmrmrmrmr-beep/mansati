@@ -16905,6 +16905,7 @@ html body #ddAcctRows{display:grid;gap:8px;direction:rtl;margin:10px 8px 6px}
 html body .dd-acct-row{width:100%;min-height:44px;border:1px solid #CFE9DE!important;border-radius:14px!important;background:#E6F6EE!important;color:#0F3D33!important;font:700 13.5px Cairo,sans-serif!important;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;box-sizing:border-box;white-space:nowrap;overflow:hidden}
 html body .dd-acct-row:active{transform:scale(.99)}
 html body.sidebar-open .dash .sidebar,html body.dd-menu-open .dash .sidebar,html body.sidebar-open .sidebar{transition:none!important;transform:translateX(0)!important;visibility:visible!important;right:0!important;left:auto!important;width:min(330px,88vw)!important;max-width:88vw!important;box-sizing:border-box!important}
+html body .menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 html body #ddAcctMail{direction:ltr;text-align:center;font:700 12px Cairo,sans-serif!important;color:#0F3D33!important;background:#F1F7F5!important;border:1px solid #DDEBE5!important;border-radius:12px!important;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <script id="ddReq4Js">
@@ -16959,9 +16960,12 @@ html body #ddAcctMail{direction:ltr;text-align:center;font:700 12px Cairo,sans-s
   function mute(){
     try{
       var ss=window.speechSynthesis;
-      if(ss&&!ss.__ddMuted){ ss.__ddMuted=1; ss.speak=function(){ return; }; ss.cancel=function(){}; }
+      if(ss&&!ss.__ddMuted){
+        var orig=ss.speak.bind(ss);
+        ss.speak=function(u){ try{ if(u){ u.volume=0; } }catch(e){} return orig(u); };
+        ss.__ddMuted=1;
+      }
     }catch(e){}
-    try{ window.__ddavWatch=1; }catch(e){}
   }
   function clean(){
     try{ var w=document.getElementById('ddcbWrite'); if(w&&w.parentNode) w.parentNode.removeChild(w); }catch(e){}
@@ -17000,6 +17004,9 @@ html body .ddrow span{color:#4B6B63;word-break:break-word}
 html body .ddempty{font:600 13px Cairo,sans-serif;color:#7A8F89;padding:16px 6px;text-align:center}
 html body #ddDemoToast{position:fixed;left:12px;right:12px;bottom:16px;z-index:99991;background:#0F3D33;color:#fff;border-radius:14px;padding:11px 14px;font:700 13px Cairo,sans-serif;display:none;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 html body #ddDemoToast.on{display:block}
+html body #ddGradeGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
+html body #ddGradeGrid .g{border:1px solid #E3EFEA;background:#F7FCFA;border-radius:14px;padding:12px 10px;font:800 13px Cairo,sans-serif;color:#0F3D33;text-align:center;cursor:pointer}
+html body #ddGradeGrid .g .c{display:block;font:700 11px Cairo,sans-serif;color:#6B8A82;margin-top:4px}
 </style>
 <script id="ddStudJs">
 (function(){
@@ -17061,7 +17068,7 @@ html body #ddDemoToast.on{display:block}
   }
   function list(grade){
     var arr=studentsOf(grade);
-    var h='<h3>'+esc(grade)+'</h3><div class="ddssub">'+arr.length+' طالب'+(demoOn()?' (منهم وهميين معلّمين)':'')+'</div>';
+    var h='<h3>'+esc(grade)+'</h3><div class="ddssub">'+arr.length+' طالب'+(demoOn()?' — الوهميين معلّمين بشارة «وهمي»':'')+'</div>';
     if(!arr.length) h+='<div class="ddempty">مفيش طلاب مسجلين في الصف ده.</div>';
     arr.forEach(function(s,i){
       h+='<div class="ddstu" data-i="'+i+'"><div class="n"><span>'+esc(s.name)+'</span>'+(s.isDemo?'<span class="ddtag">وهمي</span>':'')+'</div><div class="p">'+esc(s.phone||'')+'</div></div>';
@@ -17103,6 +17110,29 @@ html body #ddDemoToast.on{display:block}
     var kinds=['سلّم واجب النهاردة ✅','حضر الحصة 📚','جاوب على سؤال في السبورة 🎙️','طلب إعادة الشرح 🙋'];
     toast('🔔 '+s.name+' '+kinds[Math.floor(Math.random()*kinds.length)]);
   }
+  function grid(){
+    try{
+      var root=document.querySelector('.sf-root');
+      if(!root){ var g0=document.getElementById('ddGradeGrid'); if(g0&&g0.parentNode) g0.parentNode.removeChild(g0); return; }
+      if(!document.getElementById('ddGradeGrid')){
+        var g=document.createElement('div'); g.id='ddGradeGrid'; root.insertBefore(g, root.firstChild);
+      }
+      var box=document.getElementById('ddGradeGrid');
+      var names=gradeNames();
+      var sig=names.join('|')+'#'+(demoOn()?'1':'0')+'#'+names.map(function(n){return studentsOf(n).length;}).join(',');
+      if(box.getAttribute('data-sig')===sig) return;
+      box.setAttribute('data-sig', sig);
+      box.innerHTML='';
+      names.forEach(function(n){
+        var c=document.createElement('div'); c.className='g';
+        c.appendChild(document.createTextNode(n));
+        var cnt=document.createElement('span'); cnt.className='c'; cnt.textContent=studentsOf(n).length+' طالب'; c.appendChild(cnt);
+        c.onclick=function(){ list(n); };
+        box.appendChild(c);
+      });
+    }catch(e){}
+  }
+  setInterval(grid, 1500);
   setInterval(notify, 45000);
   window.DDSTUD = { list:list, profile:profile, demoList:demoList, demoOn:demoOn, notify:notify };
 })();
