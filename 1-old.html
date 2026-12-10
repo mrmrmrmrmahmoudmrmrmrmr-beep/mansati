@@ -16854,8 +16854,8 @@ html body #ddapSheet textarea#ddapLesson:focus{border-color:#0E7C6B!important;bo
 </style>
 <script id="ddTileJs1">
 (function(){
-  var LIGHT={orange:['#FDEBDC','#B45309'],blue:['#E3EDFB','#1D4ED8'],teal:['#DCF1EC','#0F766E'],green:['#DDF3E4','#15803D'],pink:['#FCE7EF','#BE185D'],purple:['#EDE9FE','#5B21B6'],cyan:['#DCF3F8','#0E7490'],indigo:['#E5E9FB','#3730A3']};
-  var DARK={orange:['#3B2A18','#FBBF24'],blue:['#1B2A44','#93C5FD'],teal:['#0F2E2A','#5EEAD4'],green:['#12301F','#86EFAC'],pink:['#3A1B27','#F9A8D4'],purple:['#2A1B44','#C4B5FD'],cyan:['#0E2C33','#67E8F9'],indigo:['#1C1F3A','#A5B4FC']};
+  var LIGHT={orange:['#E6F6EE','#12705C'],blue:['#E6F6EE','#12705C'],teal:['#E6F6EE','#12705C'],green:['#E6F6EE','#12705C'],pink:['#E6F6EE','#12705C'],purple:['#E6F6EE','#12705C'],cyan:['#E6F6EE','#12705C'],indigo:['#E6F6EE','#12705C']};
+  var DARK={orange:['#E6F6EE','#12705C'],blue:['#E6F6EE','#12705C'],teal:['#E6F6EE','#12705C'],green:['#E6F6EE','#12705C'],pink:['#E6F6EE','#12705C'],purple:['#E6F6EE','#12705C'],cyan:['#E6F6EE','#12705C'],indigo:['#E6F6EE','#12705C']};
   function paint(){
     var PAL=LIGHT;
     var cards=document.querySelectorAll('.menu-card');
@@ -16898,12 +16898,14 @@ html body #ddapSheet textarea#ddapLesson:focus{border-color:#0E7C6B!important;bo
 html body .menu-card .mc-ic{background:#E6F6EE!important;border:1px solid #CFE9DE!important;color:#12705C!important;box-shadow:none!important}
 html body .menu-card .mc-ic svg{color:#12705C!important;stroke:#12705C!important}
 html body .menu-card .mc-ic svg *{color:inherit}
+html body .menu-card .mc-ic svg.nxi-zoom rect{fill:#12705C!important}
 #ex_st_bar,#ex_st_css{display:none!important}
 html body .dd-acct .dd-out{display:none!important}
-html body #ddAcctRows{display:grid;gap:8px;direction:rtl;margin:8px 0 4px}
-html body .dd-acct-row{width:100%;min-height:44px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(255,255,255,.08);color:#fff;font:700 14px Cairo,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:0 12px}
-html body .dd-acct-row.dd-row-out{background:rgba(220,38,38,.18);border-color:rgba(248,113,113,.45)}
+html body #ddAcctRows{display:grid;gap:8px;direction:rtl;margin:10px 8px 6px}
+html body .dd-acct-row{width:100%;min-height:44px;border:1px solid #CFE9DE!important;border-radius:14px!important;background:#E6F6EE!important;color:#0F3D33!important;font:700 13.5px Cairo,sans-serif!important;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;box-sizing:border-box;white-space:nowrap;overflow:hidden}
 html body .dd-acct-row:active{transform:scale(.99)}
+html body.sidebar-open .sidebar,html body.dd-menu-open .sidebar{transform:none!important;right:0!important;left:auto!important;width:min(330px,88vw)!important;max-width:88vw!important;box-sizing:border-box!important}
+html body #ddAcctMail{direction:ltr;text-align:center;font:700 12px Cairo,sans-serif!important;color:#0F3D33!important;background:#F1F7F5!important;border:1px solid #DDEBE5!important;border-radius:12px!important;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <script id="ddReq4Js">
 (function(){
@@ -16931,6 +16933,8 @@ html body .dd-acct-row:active{transform:scale(.99)}
           alert('ربط البريد مش متاح دلوقتي.');
         });
         box.appendChild(out); box.appendChild(cal); box.appendChild(ml);
+        var em=String(mail.textContent||'').trim();
+        if(em){var hd=document.createElement('div');hd.id='ddAcctMail';hd.textContent=em;box.insertBefore(hd,box.firstChild);}
         mail.parentNode.insertBefore(box, mail.nextSibling);
       }
     }catch(e){}
