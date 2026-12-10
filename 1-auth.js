@@ -1,0 +1,191 @@
+/* منصتي — Mansati
+   auth.js : الحساب والدخول بجوجل + المزامنة مع فايربيز.
+   الملف ده جاهز بالكامل، وناقص بس القيم بتاعة مشروع فايربيز تحت (FIREBASE_CONFIG).
+   طول ما القيم فاضية، الموقع شغال زي ما هو: كل حاجة على الجهاز، ومفيش أي اتصال بحساب. */
+'use strict';
+
+/* ---------- مكان القيم: تتنسخ من Firebase Console → Project settings ---------- */
+var FIREBASE_CONFIG = {
+  apiKey: '',
+  authDomain: '',
+  projectId: '',
+  storageBucket: '',
+  messagingSenderId: '',
+  appId: ''
+};
+
+var Cloud = {
+  user: null,          /* {uid, email, name} */
+  ready: false,
+  busy: false,
+  err: '',
+  _sdk: null,
+  _pushTimer: null,
+  _lastPushed: '',
+
+  configured: function(){
+    return !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && FIREBASE_CONFIG.appId);
+  },
+
+  /* تحميل مكتبات فايربيز عند الحاجة بس (مش بتتحمّل لو الإعداد فاضي) */
+  load: function(cb){
+    if(this._sdk){ cb(null, this._sdk); return; }
+    var self = this;
+    var urls = [
+      'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
+      'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js',
+      'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'
+    ];
+    var i = 0;
+    function next(){
+      if(i >= urls.length){
+        try{
+          var app = firebase.apps && firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
+          self._sdk = {app: app, auth: firebase.auth(), db: firebase.firestore()};
+          cb(null, self._sdk);
+        }catch(e){ cb(e || new Error('firebase init')); }
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = urls[i++];
+      s.onload = next;
+      s.onerror = function(){ cb(new Error('مكتبة فايربيز مش راضية تتحمّل — اتأكد من الإنترنت.')); };
+      document.head.appendChild(s);
+    }
+    next();
+  },
+
+  /* بيبدأ مع فتح الموقع: لو فيه حساب مسجّل من قبل، بيرجّع بياناته */
+  start: function(){
+    if(!this.configured()) return;
+    var self = this;
+    this.load(function(e, sdk){
+      if(e){ self.err = String(e.message || e); return; }
+      self.ready = true;
+      sdk.auth.onAuthStateChanged(function(u){
+        if(!u){ self.user = null; if(parseHash().name === 'settings') render(); return; }
+        self.user = {uid: u.uid, email: u.email || '', name: u.displayName || ''};
+        self.pull(u.uid, function(data){
+          if(data){
+            Store.account = u.uid;
+            db = normalize(data);
+            Store.write(db);
+            render();
+          } else {
+            /* حساب جديد: مساحة فاضية، ونسأله ينقل بيانات الجهاز */
+            Store.account = u.uid;
+            var guest = Store.read('');
+            if(guest && ((guest.students || []).length || (guest.groups || []).length)){
+              openSheet('حساب جديد',
+                '<p class="muted">الحساب ده فاضي. تحب تنقل بيانات الجهاز (طلابك ومجموعاتك) للحساب؟</p>' +
+                '<div style="display:flex;gap:8px;margin-top:14px">' +
+                '<button class="btn" style="flex:1" data-act="cloudMigrate">انقل بياناتي</button>' +
+                '<button class="btn ghost" style="flex:1" data-act="cloudFresh">ابدأ فاضي</button></div>');
+            } else {
+              db = seedData(); saveDB(); render();
+            }
+          }
+        });
+      });
+    });
+  },
+
+  signIn: function(){
+    var self = this;
+    if(!this.configured()){
+      toast('الدخول بجوجل لسه مش متفعّل — محتاج إعداد فايربيز');
+      return;
+    }
+    this.busy = true; this.err = ''; render();
+    this.load(function(e, sdk){
+      if(e){ self.busy = false; self.err = String(e.message || e); render(); return; }
+      self.ready = true;
+      var provider = new firebase.auth.GoogleAuthProvider();
+      sdk.auth.signInWithPopup(provider).then(function(){
+        self.busy = false; render();
+      }).catch(function(err){
+        self.busy = false;
+        var c = (err && err.code) || '';
+        if(c === 'auth/popup-blocked'){ self.err = 'المتصفح منع النافذة. افتح الموقع في تاب لوحده وجرّب تاني.'; }
+        else if(c === 'auth/unauthorized-domain'){ self.err = 'دومين الموقع مش مضاف في Authorized domains في فايربيز.'; }
+        else if(c === 'auth/operation-not-allowed'){ self.err = 'الدخول بجوجل مش مفعّل في Firebase → Authentication.'; }
+        else { self.err = 'الدخول فشل' + (c ? ' (' + c + ')' : '') + (err && err.message ? ': ' + err.message : ''); }
+        render();
+      });
+    });
+  },
+
+  signOut: function(){
+    var self = this;
+    if(!this.ready || !this._sdk){ this.user = null; Store.account = ''; loadDB(''); render(); return; }
+    this._sdk.auth.signOut().then(function(){
+      self.user = null; Store.account = ''; loadDB(''); toast('خرجت من الحساب'); render();
+    }).catch(function(){ toast('مقدرتش أخرج — جرّب تاني'); });
+  },
+
+  /* قراءة بيانات الحساب من فايربيز */
+  pull: function(uid, cb){
+    var self = this;
+    if(!this._sdk){ cb(null); return; }
+    this._sdk.db.collection('teachers').doc(uid).get().then(function(snap){
+      cb(snap && snap.exists ? snap.data() : null);
+    }).catch(function(e){
+      self.err = 'مقدرتش أقرا بيانات الحساب' + (e && e.message ? ': ' + e.message : '') + ' — قواعد Firestore غالبًا محتاجة تعديل.';
+      cb(null);
+    });
+  },
+
+  /* كتابة بيانات الحساب في فايربيز (بتتأخر شوية عشان مش بنكتب مع كل حرف) */
+  push: function(uid, data){
+    var self = this;
+    if(!this._sdk || !uid) return;
+    clearTimeout(this._pushTimer);
+    this._pushTimer = setTimeout(function(){
+      var raw = JSON.stringify(data);
+      if(raw === self._lastPushed) return;
+      self._lastPushed = raw;
+      self._sdk.db.collection('teachers').doc(uid).set({
+        data: data, updatedAt: Date.now(), email: (self.user || {}).email || ''
+      }).catch(function(e){
+        self.err = 'الحفظ على السيرفر فشل' + (e && e.message ? ': ' + e.message : '') + ' — البيانات محفوظة على الجهاز.';
+        if(parseHash().name === 'settings') render();
+      });
+    }, 1200);
+  }
+};
+
+/* ---------- شاشة الحساب في الإعدادات ---------- */
+function accountCard(){
+  var out = '<div class="card"><h3>الحساب</h3>';
+  if(!Cloud.configured()){
+    out += '<p class="muted">الدخول بجوجل لسه مش متفعّل. لما نجهّز مشروع فايربيز ونحط قيمه، الزرار ده هيشتغل، وكل مدرس هيلاقي طلابه وملازمه لوحده.</p>' +
+      '<button class="btn ghost block" style="margin-top:10px" data-act="cloudSignIn">دخول بجوجل</button>';
+  } else if(Cloud.user){
+    out += '<div class="kv"><span>الإيميل</span><b>' + esc(Cloud.user.email || '—') + '</b></div>' +
+      '<div class="kv"><span>الحساب</span><b>' + esc(Cloud.user.uid.slice(0, 8)) + '</b></div>' +
+      '<button class="btn ghost block" style="margin-top:10px" data-act="cloudSignOut">خروج من الحساب</button>';
+  } else {
+    out += '<p class="muted">ادخل بجوجل عشان بياناتك تفضل معاك على أي موبايل، وكل مدرس يبقى له طلابه لوحده.</p>' +
+      '<button class="btn block" style="margin-top:10px" data-act="cloudSignIn">' + (Cloud.busy ? 'بيدخل...' : 'دخول بجوجل') + '</button>';
+  }
+  if(Cloud.err) out += '<p style="color:#A6372C;font-size:13px;margin-top:8px">' + esc(Cloud.err) + '</p>';
+  return out + '</div>';
+}
+
+ACT.cloudSignIn = function(){ Cloud.signIn(); };
+ACT.cloudSignOut = function(){ Cloud.signOut(); };
+ACT.cloudMigrate = function(){
+  var guest = Store.read('');
+  if(guest){
+    db = normalize(guest);
+    Store.write(db);
+    saveDB();
+  }
+  closeSheet(); toast('اتنقلت بياناتك للحساب'); render();
+};
+ACT.cloudFresh = function(){
+  db = seedData(); saveDB(); closeSheet(); toast('بدأت مساحة فاضية'); render();
+};
+
+/* يبدأ لوحده بعد ما الموقع يفتح */
+document.addEventListener('DOMContentLoaded', function(){ setTimeout(function(){ Cloud.start(); }, 300); });
