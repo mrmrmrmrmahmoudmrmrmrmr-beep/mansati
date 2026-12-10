@@ -16932,7 +16932,15 @@ html body #ddAcctMail{direction:ltr;text-align:center;font:700 12px Cairo,sans-s
           try{ if(window.GGX&&typeof GGX.tok==='function'){ GGX.tok('gmail').then(function(){ alert('تم ربط البريد ✅'); }).catch(function(e){ alert('تعذر ربط البريد: '+((e&&e.message)||e)); }); return; } }catch(e){}
           alert('ربط البريد مش متاح دلوقتي.');
         });
-        box.appendChild(out); box.appendChild(cal); box.appendChild(ml);
+        var dm=mk('ddRowDemo','',function(){
+          var on=lsOn()==='1'?'0':'1'; try{localStorage.setItem('ddDemoOn_v1',on);}catch(e){}
+          paintDemo();
+          try{ if(window.DDSTUD&&on==='1') DDSTUD.notify(); }catch(e){}
+        });
+        function lsOn(){ try{ return localStorage.getItem('ddDemoOn_v1')==='1'?'1':'0'; }catch(e){ return '0'; } }
+        function paintDemo(){ dm.textContent = (lsOn()==='1'?'🎭 التفاعل الوهمي: شغال':'🎭 التفاعل الوهمي: مقفول'); }
+        paintDemo();
+        box.appendChild(out); box.appendChild(cal); box.appendChild(ml); box.appendChild(dm);
         var em=String(mail.textContent||'').trim();
         if(em){var hd=document.createElement('div');hd.id='ddAcctMail';hd.textContent=em;box.insertBefore(hd,box.firstChild);}
         mail.parentNode.insertBefore(box, mail.nextSibling);
@@ -16974,3 +16982,129 @@ html body #ddAcctMail{direction:ltr;text-align:center;font:700 12px Cairo,sans-s
 })();
 </script>
 <!--/DDCATREQ2-->
+<!--DDSTUD-->
+<style id="ddStudCss">
+html body #ddStudWrap{position:fixed;inset:0;z-index:99990;display:none;background:rgba(15,40,35,.45);backdrop-filter:blur(2px)}
+html body #ddStudWrap.on{display:block}
+html body #ddStudSheet{position:absolute;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:#fff;border-radius:20px 20px 0 0;padding:14px 14px 22px;box-shadow:0 -8px 30px rgba(0,0,0,.18);direction:rtl}
+html body #ddStudSheet h3{margin:0 0 4px;font:800 17px Cairo,sans-serif;color:#0F3D33}
+html body #ddStudSheet .ddssub{font:600 12.5px Cairo,sans-serif;color:#5B7A72;margin-bottom:10px}
+html body #ddStudX{position:absolute;top:10px;left:10px;border:0;background:#F1F7F5;color:#0F3D33;border-radius:10px;width:34px;height:34px;font-size:16px;cursor:pointer}
+html body .ddstu{border:1px solid #E3EFEA;border-radius:14px;padding:10px 12px;margin-bottom:8px;background:#FBFEFC;cursor:pointer}
+html body .ddstu .n{font:800 14px Cairo,sans-serif;color:#123B33;display:flex;align-items:center;gap:6px;justify-content:space-between}
+html body .ddstu .p{font:600 12px Cairo,sans-serif;color:#5B7A72;margin-top:3px;direction:ltr;text-align:right}
+html body .ddtag{font:800 10.5px Cairo,sans-serif;background:#FFF3D6;color:#8A5A00;border:1px solid #F2DCA8;border-radius:8px;padding:2px 7px}
+html body .ddrow{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed #E3EFEA;padding:7px 0;font:600 13px Cairo,sans-serif;color:#1D4B42}
+html body .ddrow b{color:#0F3D33;font-weight:800}
+html body .ddrow span{color:#4B6B63;word-break:break-word}
+html body .ddempty{font:600 13px Cairo,sans-serif;color:#7A8F89;padding:16px 6px;text-align:center}
+html body #ddDemoToast{position:fixed;left:12px;right:12px;bottom:16px;z-index:99991;background:#0F3D33;color:#fff;border-radius:14px;padding:11px 14px;font:700 13px Cairo,sans-serif;display:none;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+html body #ddDemoToast.on{display:block}
+</style>
+<script id="ddStudJs">
+(function(){
+  var LS_D = 'ddDemoStudents_v1', LS_ON = 'ddDemoOn_v1';
+  function ls(k, d){ try{ var v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } }
+  function lss(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+  function realData(){ try{ return JSON.parse(localStorage.getItem('mansati.v1')||'{}'); }catch(e){ return {}; } }
+  function demoOn(){ return ls(LS_ON,'0')==='1'; }
+  function demoList(){
+    var raw = ls(LS_D, '');
+    if(raw){ try{ var a=JSON.parse(raw); if(a&&a.length) return a; }catch(e){} }
+    var seed = [
+      {id:'dm1',name:'يوسف أحمد سامي',grade:'الأول الإعدادي',group:'أولى إعدادي — مجموعة أ',phone:'01011112233',email:'youssef.demo@example.com',fatherName:'أحمد سامي',fatherPhone:'01099887766',fatherEmail:'ahmed.samy@example.com',address:'فيصل — شارع الملك',age:12,birth:'2014-03-11',fee:350,days:'السبت والثلاثاء',time:'16:00',notes:'محتاج متابعة في النحو'},
+      {id:'dm2',name:'ملك حسن إبراهيم',grade:'الأول الإعدادي',group:'أولى إعدادي — مجموعة أ',phone:'01122223344',email:'malak.demo@example.com',fatherName:'حسن إبراهيم',fatherPhone:'01155556666',fatherEmail:'hassan.ib@example.com',address:'الهرم — شارع ترسا',age:12,birth:'2014-07-02',fee:350,days:'السبت والثلاثاء',time:'16:00',notes:''},
+      {id:'dm3',name:'عمر خالد فتحي',grade:'الثاني الإعدادي',group:'تانية إعدادي — سنتر',phone:'01233334444',email:'omar.demo@example.com',fatherName:'خالد فتحي',fatherPhone:'01277778888',fatherEmail:'khaled.fathy@example.com',address:'المعادي — شارع 9',age:13,birth:'2013-01-19',fee:400,days:'الأحد والأربعاء',time:'17:30',notes:'شاطر في القراءة'},
+      {id:'dm4',name:'سلمى محمود عبد الله',grade:'الثاني الإعدادي',group:'تانية إعدادي — سنتر',phone:'01566667777',email:'salma.demo@example.com',fatherName:'محمود عبد الله',fatherPhone:'01511119999',fatherEmail:'mahmoud.ab@example.com',address:'مدينة نصر — عباس العقاد',age:13,birth:'2013-09-05',fee:400,days:'الأحد والأربعاء',time:'17:30',notes:''},
+      {id:'dm5',name:'زياد طارق منصور',grade:'الثالث الإعدادي',group:'تالتة إعدادي — أونلاين',phone:'01012345678',email:'ziad.demo@example.com',fatherName:'طارق منصور',fatherPhone:'01087654321',fatherEmail:'tarek.m@example.com',address:'شبرا الخيمة — شارع الترعة',age:14,birth:'2012-05-23',fee:300,days:'الاتنين',time:'19:00',notes:'امتحانات آخر السنة'},
+      {id:'dm6',name:'حبيبة أشرف علي',grade:'الثالث الإعدادي',group:'تالتة إعدادي — أونلاين',phone:'01198765432',email:'habiba.demo@example.com',fatherName:'أشرف علي',fatherPhone:'01123456789',fatherEmail:'ashraf.ali@example.com',address:'المرج — شارع المحطة',age:14,birth:'2012-11-30',fee:300,days:'الاتنين',time:'19:00',notes:''},
+      {id:'dm7',name:'آدم سيد كمال',grade:'الثالث الابتدائي',group:'ثالثة ابتدائي',phone:'01234567890',email:'adam.demo@example.com',fatherName:'سيد كمال',fatherPhone:'01234509876',fatherEmail:'sayed.k@example.com',address:'إمبابة — شارع الوحدة',age:9,birth:'2017-04-14',fee:300,days:'الخميس',time:'15:00',notes:''},
+      {id:'dm8',name:'نور الدين عادل',grade:'الثالث الابتدائي',group:'ثالثة ابتدائي',phone:'01055554444',email:'nour.demo@example.com',fatherName:'عادل رشاد',fatherPhone:'01066663333',fatherEmail:'adel.r@example.com',address:'الدقي — شارع التحرير',age:9,birth:'2017-08-08',fee:300,days:'الخميس',time:'15:00',notes:'بيحب القصص'}
+    ];
+    seed.forEach(function(s){ s.isDemo = true; });
+    lss(LS_D, JSON.stringify(seed));
+    return seed;
+  }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function gradeNames(){
+    var d=realData(), set={};
+    (d.groups||[]).forEach(function(g){ if(g&&g.grade) set[g.grade]=1; });
+    try{
+      document.querySelectorAll('select option').forEach(function(o){ var t=(o.textContent||'').split('·')[0].trim(); if(t && t.indexOf('كل ') !== 0 && t.length<28) set[t]=1; });
+    }catch(e){}
+    ['الثالث الابتدائي','الأول الإعدادي','الثاني الإعدادي','الثالث الإعدادي'].forEach(function(g){ set[g]=1; });
+    return Object.keys(set);
+  }
+  function studentsOf(grade){
+    var out=[];
+    if(demoOn()){ demoList().forEach(function(s){ if(s.grade===grade) out.push(s); }); }
+    var d=realData();
+    (d.students||[]).forEach(function(s){
+      var g=(d.groups||[]).filter(function(x){return String(x.id)===String(s.groupId);})[0];
+      var grd=(g&&g.grade)||s.grade||'';
+      var isS = !!s.sample;
+      if(isS && !demoOn()) return;
+      if(grd===grade) out.push({id:s.id,name:s.name,grade:grd,group:(g&&g.name)||'',phone:s.phone,email:s.email,fatherName:s.fatherName,fatherPhone:s.fatherPhone,fatherEmail:s.fatherEmail,address:s.address,age:s.age,birth:s.birth,fee:s.fee||(g&&g.fee),days:(g&&(g.days||[]).join(' و ')),time:(g&&g.time),notes:s.notes,isDemo:isS});
+    });
+    return out;
+  }
+  function wrap(){ var w=document.getElementById('ddStudWrap'); if(w) return w;
+    w=document.createElement('div'); w.id='ddStudWrap'; document.body.appendChild(w); return w; }
+  function close(){ var w=document.getElementById('ddStudWrap'); if(w){ w.classList.remove('on'); w.innerHTML=''; } }
+  function sheet(html){ var w=wrap(); w.innerHTML='<div id="ddStudSheet"><button id="ddStudX" type="button">✕</button>'+html+'</div>'; w.classList.add('on');
+    document.getElementById('ddStudX').onclick=close; w.onclick=function(e){ if(e.target===w) close(); }; }
+  function profile(s){
+    var rows=[['الاسم',s.name],['الصف',s.grade],['المجموعة',s.group],['الموبايل',s.phone],['البريد',s.email],['اسم الأب',s.fatherName],['موبايل الأب',s.fatherPhone],['بريد الأب',s.fatherEmail],['العنوان',s.address],['العمر',s.age],['تاريخ الميلاد',s.birth],['المواعيد',s.days],['الساعة',s.time],['الاشتراك',s.fee],['ملاحظات',s.notes]];
+    var h='<h3>'+esc(s.name)+(s.isDemo?' <span class="ddtag">وهمي</span>':'')+'</h3><div class="ddssub">ملف الطالب كامل</div>';
+    rows.forEach(function(r){ if(r[1]===0||r[1]) h+='<div class="ddrow"><b>'+esc(r[0])+'</b><span>'+esc(r[1])+'</span></div>'; });
+    sheet(h);
+  }
+  function list(grade){
+    var arr=studentsOf(grade);
+    var h='<h3>'+esc(grade)+'</h3><div class="ddssub">'+arr.length+' طالب'+(demoOn()?' (منهم وهميين معلّمين)':'')+'</div>';
+    if(!arr.length) h+='<div class="ddempty">مفيش طلاب مسجلين في الصف ده.</div>';
+    arr.forEach(function(s,i){
+      h+='<div class="ddstu" data-i="'+i+'"><div class="n"><span>'+esc(s.name)+'</span>'+(s.isDemo?'<span class="ddtag">وهمي</span>':'')+'</div><div class="p">'+esc(s.phone||'')+'</div></div>';
+    });
+    sheet(h);
+    var sheetEl=document.getElementById('ddStudSheet');
+    sheetEl.querySelectorAll('.ddstu').forEach(function(el){
+      el.onclick=function(){ profile(arr[+el.getAttribute('data-i')]); };
+    });
+  }
+  function gradeFromNode(node){
+    var names=gradeNames(), el=node, depth=0;
+    while(el && depth<5){
+      var t=(el.innerText||'').replace(/\s+/g,' ').trim();
+      if(t && t.length<=40){
+        for(var i=0;i<names.length;i++){ if(t.indexOf(names[i])>-1) return names[i]; }
+      }
+      el=el.parentElement; depth++;
+    }
+    return '';
+  }
+  document.addEventListener('click', function(e){
+    try{
+      var tn=(e.target.tagName||'').toUpperCase();
+      if(tn==='OPTION'||tn==='SELECT'||tn==='INPUT'||tn==='TEXTAREA') return;
+      if(e.target.closest && (e.target.closest('#ddStudWrap')||e.target.closest('select')||e.target.closest('#ddapSheet')||e.target.closest('#ddcb'))) return;
+      var g=gradeFromNode(e.target);
+      if(g){ setTimeout(function(){ list(g); }, 10); }
+    }catch(err){}
+  }, true);
+  var toastT=null;
+  function toast(msg){ var t=document.getElementById('ddDemoToast');
+    if(!t){ t=document.createElement('div'); t.id='ddDemoToast'; document.body.appendChild(t); }
+    t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(function(){ t.classList.remove('on'); }, 5000); }
+  function notify(){
+    if(!demoOn()) return;
+    var arr=demoList(); if(!arr.length) return;
+    var s=arr[Math.floor(Math.random()*arr.length)];
+    var kinds=['سلّم واجب النهاردة ✅','حضر الحصة 📚','جاوب على سؤال في السبورة 🎙️','طلب إعادة الشرح 🙋'];
+    toast('🔔 '+s.name+' '+kinds[Math.floor(Math.random()*kinds.length)]);
+  }
+  setInterval(notify, 45000);
+  window.DDSTUD = { list:list, profile:profile, demoList:demoList, demoOn:demoOn, notify:notify };
+})();
+</script>
+<!--/DDSTUD-->
