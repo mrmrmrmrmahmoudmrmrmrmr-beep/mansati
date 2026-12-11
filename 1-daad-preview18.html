@@ -19846,6 +19846,14 @@ async function gradeEssay(q,ans){
     return {ok:false,why:(e&&e.message==='nokey')?'nokey':('err:'+((e&&e.message)||'?'))};
   }
 }
+async function readAllImages(){
+  var ok=[],fails=[];
+  for(var i=0;i<S.imgs.length;i++){
+    try{ var t=await pageToText([S.imgs[i]],S.raw); if(!String(t||'').trim()) throw new Error('مفيش نص واضح في الصورة'); ok.push(t); }
+    catch(e){ fails.push({n:i+1,why:(e&&e.message==='nokey')?'مفيش مفتاح Gemini':((e&&e.message)||'مش عارف أقراها')}); }
+  }
+  return {text:ok.join('\n\n'),ok:ok.length,fails:fails};
+}
 async function pageToText(images,note){
   if(!hasKey()) throw new Error('nokey');
   var parts=[];
@@ -19882,15 +19890,15 @@ function keyBanner(){
 function renderInput(){
   var h='<div class="hwv-card">'
    +'<label class="hwv-lbl">الواجب من إيه؟</label>'
-   +'<div class="hwv2-tabs"><button data-mode="text" class="'+(S.mode==='text'?'on':'')+'">نص</button><button data-mode="img" class="'+(S.mode==='img'?'on':'')+'">صورة صفحة من الكتاب</button></div>';
+   +'<div class="hwv2-tabs"><button data-mode="text" class="'+(S.mode==='text'?'on':'')+'">نص</button><button data-mode="img" class="'+(S.mode==='img'?'on':'')+'">اختر صورة</button></div>';
   if(S.mode==='text'){
     h+='<textarea id="hw2Raw" placeholder="سؤال في سطر، وتحته الاختيارات كل واحد في سطر، والاختيار الصح بين قوسين...">'+esc(S.raw)+'</textarea>';
   }else{
-    h+='<label class="hwv2-drop">صوّر صفحة الكتاب أو اختار صورة<input type="file" id="hw2Img" accept="image/*" capture="environment" multiple></label>'
+    h+='<label class="hwv2-drop">اختار صورة أو أكتر من المعرض أو الكاميرا<input type="file" id="hw2Img" accept="image/*" multiple></label>'
      +'<div class="hwv2-img" id="hw2Thumbs">'+S.imgs.map(function(im,i){return '<img src="'+im.src+'" data-i="'+i+'">';}).join('')+'</div>'
      +(S.imgs.length?'<div class="hwv-spin" style="font-weight:600;color:#5B6382">'+S.imgs.length+' صورة جاهزة</div>':'');
   }
-  h+='<button class="hwv-btn" id="hw2Go" style="margin-top:12px">'+(S.mode==='img'?'اقرأ الصفحة وولّد':'توليد')+'</button>'
+  h+='<button class="hwv-btn" id="hw2Go" style="margin-top:12px">'+(S.mode==='img'?'اقرأ الصور وولّد':'توليد')+'</button>'
    +'<div id="hw2St" class="hwv-status" style="min-height:18px;font-size:12.5px;color:#12705C;font-weight:700;margin-top:8px">'+(S.busy?'شغال…':'')+'</div>'
    +'</div>'+keyBanner()+noteHtml();
   h+=pastList();
@@ -19927,16 +19935,20 @@ function go(){
     if(!S.imgs.length){ setNote('ارفع صورة الصفحة الأول','bad'); render(); return; }
     if(!hasKey()){ setNote('توليد الأسئلة من صورة محتاج مفتاح Gemini. ضيفه من الإعدادات.','bad'); render(); return; }
     S.busy=true; setNote(''); render();
-    pageToText(S.imgs.map(function(i){return {mime:i.mime,data:i.data};}),S.raw).then(function(txt){
-      S.busy=false; S.raw=txt; S.mode='text';
-      var r=parseFn(txt); S.qs=r.qs; S.errs=r.errs;
-      if(!r.qs.length){ setNote('الصفحة اتقرأت بس مفيهاش أسئلة مفهومة. النص اللي طلع منها تحت، عدّله وجرّب تاني.','bad'); }
-      else if(r.errs.length){ setNote('الصفحة اتقرأت، بس '+r.errs.length+' سؤال محتاج تعديل. النص تحت، صحّحه.','bad'); }
-      else { setNote('الصفحة اتقرأت وطلع منها '+r.qs.length+' سؤال. النص تحت لو عايز تعدّل حاجة.','ok'); }
+    readAllImages().then(function(res){
+      S.busy=false;
+      if(!res.ok){ setNote('مقدرتش أقرأ أي صورة. '+res.fails.map(function(f){return 'صورة '+f.n+': '+f.why;}).join(' · '),'bad'); render(); return; }
+      S.raw=res.text; S.mode='text';
+      var r=parseFn(res.text); S.qs=r.qs; S.errs=r.errs;
+      var head='اتقرأت '+res.ok+' من '+S.imgs.length+' صورة.';
+      if(res.fails.length) head+=' اللي فشلت: '+res.fails.map(function(f){return 'صورة '+f.n+' ('+f.why+')';}).join(' · ')+'.';
+      if(!r.qs.length) setNote(head+' مفيش أسئلة مفهومة في النص اللي طلع. النص تحت، عدّله وجرّب تاني.','bad');
+      else if(r.errs.length) setNote(head+' النص اتجمع تحت، وفيه '+r.errs.length+' سؤال محتاج تعديل.','bad');
+      else setNote(head+' اتجمع النص كله وطلع منه '+r.qs.length+' سؤال. تقدر تعدّل النص تحت.','ok');
       render();
     }).catch(function(e){
       S.busy=false;
-      setNote(e&&e.message==='nokey'?'محتاج مفتاح Gemini من الإعدادات.':('مش عارف أقرأ الصورة: '+((e&&e.message)||'?')),'bad');
+      setNote('حصل خطأ وأنا بقرا الصور: '+((e&&e.message)||'?'),'bad');
       render();
     });
     return;
