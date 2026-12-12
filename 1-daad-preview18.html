@@ -19737,6 +19737,9 @@ function store(){
       var m=DB.people.manage;
       if(!Array.isArray(m.hw)) m.hw=[];
       if(!Array.isArray(m.hwSub)) m.hwSub=[];
+      if(!m.hw.length){
+        try{ var o=JSON.parse(localStorage.getItem('ddhw2_v1')||'null'); if(o&&Array.isArray(o.hw)&&o.hw.length){ m.hw=o.hw; m.hwSub=Array.isArray(o.hwSub)?o.hwSub:[]; } }catch(e){}
+      }
       return m;
     }
   }catch(e){}
